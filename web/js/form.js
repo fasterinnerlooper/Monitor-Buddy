@@ -84,10 +84,12 @@ export function fromBoard(config) {
 }
 
 // A board's GET config as a backup keeps it. fromBoard seeds the brightness of
-// a board too old to report one; a backup must not carry that made-up value.
+// a board too old to report one (likewise the reactive face); a backup must not
+// carry those made-up values.
 export function backupConfig(boardConfig) {
   const out = fromBoard(boardConfig);
   if (!boardConfig || !Object.hasOwn(boardConfig, "brightness")) delete out.brightness;
+  if (!boardConfig || !Object.hasOwn(boardConfig, "reactive_face")) delete out.reactive_face;
   return out;
 }
 

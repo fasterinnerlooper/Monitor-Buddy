@@ -132,6 +132,7 @@ const Field SETTINGS_FIELDS[] = {
   schema::choiceField("wind_unit", AT(windUnit), WIND_WORDS, 2, "must be \"kmh\" or \"mph\""),
   schema::groupField("night", AT(night), sizeof(Night), NIGHT_FIELDS, 4, "start and end must differ", nightHoursDiffer),
   schema::groupField("pages", AT(pages), sizeof(Settings::pages), PAGE_FIELDS, SETTINGS_PAGE_COUNT),
+  schema::boolField("reactive_face", AT(reactiveFace), "must be true or false"),
 };
 const uint8_t SETTINGS_FIELD_COUNT = sizeof(SETTINGS_FIELDS) / sizeof(SETTINGS_FIELDS[0]);
 

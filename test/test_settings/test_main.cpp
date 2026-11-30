@@ -26,6 +26,7 @@ static Settings makeDefaults() {
   s.windUnit = WIND_KMH;
   s.night = {false, 23, 7, 26};
   for (uint8_t i = 0; i < SETTINGS_PAGE_COUNT; i++) s.pages[i] = true;
+  s.reactiveFace = true;
   return s;
 }
 
@@ -71,6 +72,8 @@ static void test_to_json_writes_every_key() {
   TEST_ASSERT_EQUAL_STRING("kmh", d["wind_unit"]);
   for (uint8_t i = 0; i < SETTINGS_PAGE_COUNT; i++)
     TEST_ASSERT_TRUE(d["pages"][SETTINGS_PAGE_KEYS[i]].as<bool>());
+  TEST_ASSERT_TRUE(d["reactive_face"].as<bool>());
+  TEST_ASSERT_EQUAL(3, d["v"].as<int>());
 }
 
 // ── settingsLoad ──────────────────────────────────────────
@@ -93,7 +96,7 @@ static void test_load_applies_every_key() {
     "\"clock_format\":\"12h\",\"temp_unit\":\"fahrenheit\",\"wind_unit\":\"mph\","
     "\"night\":{\"enabled\":true,\"start\":22,\"end\":6,\"brightness\":40},"
     "\"pages\":{\"face\":true,\"clock\":false,\"date\":true,\"weather\":true,"
-    "\"moon\":false,\"stock\":true,\"github\":true,\"coin\":true}}");
+    "\"moon\":false,\"stock\":true,\"github\":true,\"coin\":true},\"reactive_face\":false}");
   Settings out; AddedKeys added; JsonDocument inv;
   settingsLoad(makeDefaults(), file.as<JsonVariantConst>(), out, added, inv.to<JsonObject>());
   TEST_ASSERT_EQUAL(MOUNT_RIGHT, out.mount);
@@ -115,6 +118,7 @@ static void test_load_applies_every_key() {
   TEST_ASSERT_FALSE(out.pages[1]);
   TEST_ASSERT_FALSE(out.pages[4]);
   TEST_ASSERT_TRUE(out.pages[5]);
+  TEST_ASSERT_FALSE(out.reactiveFace);   // the default is on
   TEST_ASSERT_EQUAL(0, added.count);
   TEST_ASSERT_EQUAL(0, inv.size());
 }
@@ -423,7 +427,7 @@ static void test_largest_get_reply_fits_with_room() {
   d["v"] = CONFIG_VERSION; d["stored"] = true;
   settingsToJson(s, d["config"].to<JsonObject>());
   JsonArray added = d["added"].to<JsonArray>();
-  const char *all[] = {"brightness", "github_token", "github_repos", "clock_format", "night", "coins", "pages.coin"};
+  const char *all[] = {"brightness", "github_token", "github_repos", "clock_format", "night", "coins", "pages.coin", "reactive_face"};
   for (const char *k : all) added.add(k);
   size_t line = 4 + measureJson(d) + 1;   // "@MB " + JSON + "\n"
   TEST_ASSERT_LESS_OR_EQUAL(4096 * 3 / 4, line);

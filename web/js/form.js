@@ -31,6 +31,7 @@ export const DEFAULTS = Object.freeze({
   wind_unit: "kmh",
   night: Object.freeze({ enabled: false, start: 23, end: 7, brightness: 26 }),
   pages: Object.freeze({ face: true, clock: true, date: true, weather: true, moon: true, stock: true, github: true, coin: true }),
+  reactive_face: true,
 });
 
 // Flows, as spec §4. flash: the flow writes firmware; erase: it erases first.
@@ -79,14 +80,18 @@ export function fromBoard(config) {
   if (!Object.hasOwn(out, "night")) out.night = { ...DEFAULTS.night };
   // And the brightness, which a 1.2 board keeps in /display.json without showing it.
   if (!Object.hasOwn(out, "brightness")) out.brightness = DEFAULTS.brightness;
+  // And the reactive face (on), which a board from before it was added doesn't report.
+  if (!Object.hasOwn(out, "reactive_face")) out.reactive_face = DEFAULTS.reactive_face;
   return out;
 }
 
 // A board's GET config as a backup keeps it. fromBoard seeds the brightness of
-// a board too old to report one; a backup must not carry that made-up value.
+// a board too old to report one (likewise the reactive face); a backup must not
+// carry those made-up values.
 export function backupConfig(boardConfig) {
   const out = fromBoard(boardConfig);
   if (!boardConfig || !Object.hasOwn(boardConfig, "brightness")) delete out.brightness;
+  if (!boardConfig || !Object.hasOwn(boardConfig, "reactive_face")) delete out.reactive_face;
   return out;
 }
 

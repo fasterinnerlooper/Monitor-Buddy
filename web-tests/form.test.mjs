@@ -11,7 +11,7 @@ import {
   COIN_SLOTS, coinSlots, slotsToCoins, applyCoinSlots, coinIndexOfSlot, previewPageFor,
   applyAfterFlash, rederiveSlots, coinListId, coinRowState, hourLabel, percentToLevel, levelToPercent, backupConfig,
 } from "../web/js/form.js";
-import { KEYS, mergeConfig, BASELINE_PATHS, PATHS_BY_CFG, filterSupported, supportedPaths, validateConfig } from "../web/js/settings.js";
+import { KEYS, mergeConfig, BASELINE_PATHS, PATHS_BY_CFG, filterSupported, supportedPaths, validateConfig, unsupportedKeys } from "../web/js/settings.js";
 import { parseConfigH } from "../web/js/configh.js";
 import { S } from "../web/js/strings.js";
 
@@ -528,6 +528,12 @@ test("fromBoard seeds stocks from a 1.2 board's ticker (K9)", () => {
   assert.deepEqual(fromBoard({ ticker: "AVGO" }).stocks, [{ symbol: "AVGO", on: true }]);
 });
 
+test("fromBoard gives a 1.3 board without reactive_face the default (on)", () => {
+  const { reactive_face, ...board13 } = DEFAULTS;
+  assert.equal(fromBoard(board13).reactive_face, true);
+  assert.equal(fromBoard({ ...board13, reactive_face: false }).reactive_face, false);
+});
+
 test("the request's ticker is the first stock (K10)", () => {
   const f = newFormState({ ...DEFAULTS, ticker: "OLD", stocks: [{ symbol: "NEW", on: true }] }, { flow: "change", info: INFO_SAVED, supported: [...BASELINE_PATHS, "stocks", "stocks.symbol", "stocks.on"] });
   assert.equal(formToRequest(f).config.ticker, "NEW");
@@ -779,7 +785,7 @@ test("a flash to a 1.2 target keeps the ticker and adds nothing it doesn't know"
   assert.deepEqual(validateConfig(config).errors, {});
 });
 
-test("a flash to a 1.3 target re-derives the slots and keeps pending checks", () => {
+test("a flash to a format-2 target re-derives the slots and keeps pending checks", () => {
   const f = typedAvgo(PATHS_BY_CFG[2]);
   f.coinSlots[1] = { pair: "SOL-EUR", source: "finnhub", on: true, verify: true }; // waiting for its list
   f.coinSlots[2] = { pair: "ETH-EUR", source: "coinbase", on: false };
@@ -1079,7 +1085,7 @@ test("the settings page follows the setup flow: the boxes are appended in this o
   }
   assert.equal(S.form.sections.look, "Look and pages");
   // The pages ride inside the Look box, after the day slider.
-  assert.match(src, /lookSection\.append\(levelRows, levelNote, pagesBlock\);/);
+  assert.match(src, /lookSection\.append\(levelRows, levelNote, reactiveRow\.el, reactiveNote, pagesBlock\);/);
   assert.doesNotMatch(src, /form\.append\(section\(S\.form\.sections\.(?!firmware)/);
 });
 
@@ -1193,4 +1199,14 @@ test("a backup of a board that reports no brightness carries none", () => {
   assert.equal("brightness" in backupConfig({ mount: "left" }), false);
   assert.equal(backupConfig({ mount: "left", brightness: 90 }).brightness, 90);
   assert.ok(backupConfig({ mount: "left" }).night);
+});
+
+test("a backup of a format-2 board restores onto it with nothing left out", () => {
+  const backup = backupConfig({ v: 2, mount: "left", brightness: 90 });
+  assert.equal("reactive_face" in backup, false);
+  assert.deepEqual(unsupportedKeys(backup, new Set(PATHS_BY_CFG[2])), []);
+});
+
+test("a backup of a format-3 board keeps the reactive face", () => {
+  assert.equal(backupConfig({ v: 3, mount: "left", brightness: 90, reactive_face: false }).reactive_face, false);
 });

@@ -19,7 +19,7 @@
 
 set takes key=value pairs (theme, brightness and the night hours and
 level become numbers; true/false become booleans for pages.* and
-night.enabled; everything else is text), a JSON body, or @file.json.
+night.enabled and reactive_face; everything else is text), a JSON body, or @file.json.
 Prefer key=value in PowerShell and cmd, which strip the quotes from JSON.
 
 wifi asks for the password with getpass, which can hang in Git Bash (mintty).
@@ -319,6 +319,8 @@ def expected_keys(version):
             "stock_key", "lat", "lon", "temp_unit", "wind_unit", "pages"}
     if version >= 2:
         keys |= {"stocks", "coins", "clock_format", "night", "brightness"}
+    if version >= 3:
+        keys |= {"github_token", "github_repos", "reactive_face"}
     return keys
 
 
@@ -388,6 +390,10 @@ def parse_set_args(args):
                     config.setdefault("night", {})[field] = int(value)
                 except ValueError:
                     raise ValueError(f"{key} must be a whole number") from None
+        elif key == "reactive_face":
+            if value.lower() not in ("true", "false"):
+                raise ValueError("reactive_face must be true or false")
+            config[key] = value.lower() == "true"
         elif key == "theme":
             try:
                 config[key] = int(value)
@@ -411,7 +417,7 @@ def parse_set_args(args):
             config[key] = value
         else:
             raise ValueError(f"unknown setting '{key}' (use one of: "
-                             f"{', '.join(CONFIG_KEYS)}, stocks, pages.<name>, night.<field>; coins via @file)")
+                             f"{', '.join(CONFIG_KEYS)}, reactive_face, stocks, pages.<name>, night.<field>; coins via @file)")
     return {"config": config}
 
 

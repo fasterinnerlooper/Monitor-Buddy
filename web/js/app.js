@@ -1835,13 +1835,22 @@ function showForm({ say: message = "", tone = "", focus, moved = 0 } = {}) {
       level: f.config.brightness ?? DEFAULTS.brightness, set: (l) => { f.config.brightness = l; } });
     const levelRows = h("div", {}, dayLevel.el);
     const levelNote = note("", "note--info");
-    lookSection.append(levelRows, levelNote, pagesBlock);
+    // The reactive face (new in the release after 1.3.0): one switch, with the same note for an older target.
+    const reactiveRow = switchRow({ label: S.form.reactiveFace, checked: f.config.reactive_face !== false, help: "reactive_face",
+      badgeKey: "reactive_face", errorKey: "reactive_face", set: (v) => { f.config.reactive_face = v; } });
+    const reactiveNote = note("", "note--info");
+    lookSection.append(levelRows, levelNote, reactiveRow.el, reactiveNote, pagesBlock);
     refreshers.push(() => {
       const st = fieldState(f, "brightness");
       const first = firstWith("brightness");
       levelRows.hidden = st !== "on";
       levelNote.hidden = st !== "greyed";
       levelNote.textContent = st === "greyed" && first ? newerNote(first.version) : "";
+      const rst = fieldState(f, "reactive_face");
+      const rfirst = firstWith("reactive_face");
+      reactiveRow.el.hidden = rst !== "on";
+      reactiveNote.hidden = rst !== "greyed";
+      reactiveNote.textContent = rst === "greyed" && rfirst ? newerNote(rfirst.version) : "";
     });
 
     // The boxes go in on the page in the setup flow's order. They were built

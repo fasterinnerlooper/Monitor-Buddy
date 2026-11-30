@@ -27,7 +27,7 @@ const good = (patch) => {
 // -- constants ------------------------------------------------------------
 
 test("KEYS are the firmware's keys in the firmware's order", () => {
-  assert.deepEqual(KEYS, ["mount", "theme", "brightness", "github_user", "tz_name", "tz_rule", "ticker", "stocks",
+  assert.deepEqual(KEYS, ["mount", "theme", "brightness", "github_user", "github_token", "github_repos", "tz_name", "tz_rule", "ticker", "stocks",
     "stock_key", "coins", "lat", "lon", "clock_format", "temp_unit", "wind_unit", "night", "pages", "reactive_face"]);
 });
 
@@ -39,6 +39,13 @@ test("PAGE_KEYS are the firmware's pages in order", () => {
 
 test("the default config is valid", () => good(DEFAULTS));
 test("an empty patch is valid", () => good({}));
+test("GitHub token and repositories validate and remain optional", () => {
+  good({ github_token: "", github_repos: [] });
+  good({ github_token: "github_pat_123", github_repos: ["owner/repo", "owner/private-repo"] });
+  bad({ github_token: "bad token" }, "github_token");
+  bad({ github_repos: ["owner/repo/extra"] }, "github_repos[0]");
+  bad({ github_repos: Array(6).fill("owner/repo") }, "github_repos");
+});
 test("unknown keys and v are ignored", () => good({ v: 1, future_key: true, theme: 3 }));
 
 test("a non-object config is rejected under 'config'", () => {
@@ -374,7 +381,7 @@ test("PATHS_BY_CFG: 1 is the frozen baseline, 2 adds the stocks", () => {
     "clock_format", "night.enabled", "night.start", "night.end", "night.brightness", "brightness"]);
   assert.ok(Object.isFrozen(PATHS_BY_CFG) && Object.isFrozen(PATHS_BY_CFG[2]));
   assert.equal(PATHS_BY_CFG[2].includes("reactive_face"), false);
-  assert.deepEqual([...PATHS_BY_CFG[3]], [...PATHS_BY_CFG[2], "reactive_face"]);
+  assert.deepEqual([...PATHS_BY_CFG[3]], [...PATHS_BY_CFG[2], "github_token", "github_repos", "reactive_face"]);
   assert.ok(Object.isFrozen(PATHS_BY_CFG[3]));
 });
 

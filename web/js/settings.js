@@ -56,6 +56,7 @@ export const SCHEMA = Object.freeze([
   ] },
   { name: "pages", kind: "group", children: ["face", "clock", "date", "weather", "moon", "stock", "github", "coin"]
     .map((name) => ({ name, kind: "bool", error: MSG_PAGE })) },
+  { name: "reactive_face", kind: "bool", error: MSG_PAGE },
 ]);
 
 // Top-level keys in the firmware's order, and the page names.
@@ -289,6 +290,10 @@ export const PATHS_BY_CFG = Object.freeze({
     "coins", "coins.pair", "coins.source", "coins.on", "pages.coin",
     "clock_format", "night.enabled", "night.start", "night.end", "night.brightness",
     "brightness"]),
+  3: Object.freeze([...BASELINE_PATHS, "stocks", "stocks.symbol", "stocks.on",
+    "coins", "coins.pair", "coins.source", "coins.on", "pages.coin",
+    "clock_format", "night.enabled", "night.start", "night.end", "night.brightness",
+    "brightness", "reactive_face"]),
 });
 const KNOWN_CFG = Object.keys(PATHS_BY_CFG).map(Number).sort((a, b) => a - b);
 

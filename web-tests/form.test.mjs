@@ -523,6 +523,12 @@ test("fromBoard seeds stocks from a 1.2 board's ticker (K9)", () => {
   assert.deepEqual(fromBoard({ ticker: "AVGO" }).stocks, [{ symbol: "AVGO", on: true }]);
 });
 
+test("fromBoard gives a 1.3 board without reactive_face the default (on)", () => {
+  const { reactive_face, ...board13 } = DEFAULTS;
+  assert.equal(fromBoard(board13).reactive_face, true);
+  assert.equal(fromBoard({ ...board13, reactive_face: false }).reactive_face, false);
+});
+
 test("the request's ticker is the first stock (K10)", () => {
   const f = newFormState({ ...DEFAULTS, ticker: "OLD", stocks: [{ symbol: "NEW", on: true }] }, { flow: "change", info: INFO_SAVED, supported: [...BASELINE_PATHS, "stocks", "stocks.symbol", "stocks.on"] });
   assert.equal(formToRequest(f).config.ticker, "NEW");
@@ -780,7 +786,7 @@ test("a flash to a 1.3 target re-derives the slots and keeps pending checks", ()
   f.coinSlots[2] = { pair: "ETH-EUR", source: "coinbase", on: false };
   applyCoinSlots(f);
   const fresh = applyAfterFlash(f, BOARD_13(), supportedPaths(DEFAULTS));
-  assert.deepEqual(fresh, []);
+  assert.deepEqual(fresh, ["reactive_face"]);   // a format-2 board lacks it; the 1.3 target has it
   assert.deepEqual(f.stockSlots.map((s) => s.symbol), ["AVGO", "", "", "", ""]);
   assert.equal(f.config.ticker, "AVGO");
   assert.deepEqual(f.coinSlots.slice(0, 3).map((s) => s.pair), ["BTC-USD", "SOL-EUR", "ETH-EUR"]);
@@ -1074,7 +1080,7 @@ test("the settings page follows the setup flow: the boxes are appended in this o
   }
   assert.equal(S.form.sections.look, "Look and pages");
   // The pages ride inside the Look box, after the day slider.
-  assert.match(src, /lookSection\.append\(levelRows, levelNote, pagesBlock\);/);
+  assert.match(src, /lookSection\.append\(levelRows, levelNote, reactiveRow\.el, reactiveNote, pagesBlock\);/);
   assert.doesNotMatch(src, /form\.append\(section\(S\.form\.sections\.(?!firmware)/);
 });
 

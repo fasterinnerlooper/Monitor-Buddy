@@ -175,6 +175,10 @@ static_assert(sizeof(AP_SSID) >= 2 && sizeof(AP_SSID) <= 27, "AP_SSID must be 1-
 #ifndef CLOCK_12H
   #define CLOCK_12H false
 #endif
+// REACTIVE_FACE   true lets the face react on its own (weather, GitHub PRs).
+#ifndef REACTIVE_FACE
+  #define REACTIVE_FACE true
+#endif
 #ifndef NIGHT_MODE
   #define NIGHT_MODE false
 #endif
@@ -2365,6 +2369,7 @@ Settings defaultsFromConfig() {
   strlcpy(d.lat,      LAT,      sizeof(d.lat));
   strlcpy(d.lon,      LONG,     sizeof(d.lon));
   d.clockFormat = CLOCK_12H ? CLOCK_12H_FORMAT : CLOCK_24H;
+  d.reactiveFace = REACTIVE_FACE;
   d.brightness = BRIGHTNESS_DEFAULT;
   d.night = {NIGHT_MODE, NIGHT_START_HOUR, NIGHT_END_HOUR, NIGHT_BRIGHTNESS};
   d.tempUnit = TEMP[0] == 'f' ? TEMP_FAHRENHEIT : TEMP_CELSIUS;

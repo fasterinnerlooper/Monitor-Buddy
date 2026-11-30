@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include "schema.h"
 
-static const int CONFIG_VERSION = 2;
+static const int CONFIG_VERSION = 3;
 static const uint8_t SETTINGS_PAGE_COUNT = 8;
 // Index order matches the PAGE_* ids in main.cpp (face = 0 ... github = 6, coin = 7).
 extern const char *const SETTINGS_PAGE_KEYS[SETTINGS_PAGE_COUNT];
@@ -65,6 +65,7 @@ struct Settings {
   uint8_t windUnit;           // WIND_*
   Night   night;
   bool    pages[SETTINGS_PAGE_COUNT];
+  bool    reactiveFace;       // the face reacts to weather and GitHub; false = as before
 };
 
 // POSIX rule for a fixed UTC offset in hours, rounded to 15 minutes:

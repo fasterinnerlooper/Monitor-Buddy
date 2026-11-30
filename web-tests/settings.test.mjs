@@ -28,7 +28,7 @@ const good = (patch) => {
 
 test("KEYS are the firmware's keys in the firmware's order", () => {
   assert.deepEqual(KEYS, ["mount", "theme", "brightness", "github_user", "tz_name", "tz_rule", "ticker", "stocks",
-    "stock_key", "coins", "lat", "lon", "clock_format", "temp_unit", "wind_unit", "night", "pages"]);
+    "stock_key", "coins", "lat", "lon", "clock_format", "temp_unit", "wind_unit", "night", "pages", "reactive_face"]);
 });
 
 test("PAGE_KEYS are the firmware's pages in order", () => {
@@ -338,6 +338,10 @@ test("unsupportedKeys names the top-level keys that lost something", () => {
   assert.deepEqual(unsupportedKeys(DEFAULTS, supported), ["stocks", "coins", "wind_unit", "pages"]);
   assert.deepEqual(unsupportedKeys(DEFAULTS, new Set(BASELINE_PATHS)), ["stocks", "coins", "pages"]);
   assert.deepEqual(unsupportedKeys(DEFAULTS, new Set(PATHS_BY_CFG[2])), []);
+  // reactive_face came with settings format 3.
+  const withFace = { ...DEFAULTS, reactive_face: true };
+  assert.deepEqual(unsupportedKeys(withFace, new Set(PATHS_BY_CFG[2])), ["reactive_face"]);
+  assert.deepEqual(unsupportedKeys(withFace, new Set(PATHS_BY_CFG[3])), []);
 });
 
 test("newlyOffered lists what a flash adds", () => {
@@ -369,12 +373,16 @@ test("PATHS_BY_CFG: 1 is the frozen baseline, 2 adds the stocks", () => {
     "coins", "coins.pair", "coins.source", "coins.on", "pages.coin",
     "clock_format", "night.enabled", "night.start", "night.end", "night.brightness", "brightness"]);
   assert.ok(Object.isFrozen(PATHS_BY_CFG) && Object.isFrozen(PATHS_BY_CFG[2]));
+  assert.equal(PATHS_BY_CFG[2].includes("reactive_face"), false);
+  assert.deepEqual([...PATHS_BY_CFG[3]], [...PATHS_BY_CFG[2], "reactive_face"]);
+  assert.ok(Object.isFrozen(PATHS_BY_CFG[3]));
 });
 
 test("pathsForCfg picks the highest known format at or below", () => {
   assert.equal(pathsForCfg(1), BASELINE_PATHS);
   assert.equal(pathsForCfg(2), PATHS_BY_CFG[2]);
-  assert.equal(pathsForCfg(9), PATHS_BY_CFG[2]);
+  assert.equal(pathsForCfg(3), PATHS_BY_CFG[3]);
+  assert.equal(pathsForCfg(9), PATHS_BY_CFG[3]);
   assert.equal(pathsForCfg(undefined), BASELINE_PATHS);
 });
 

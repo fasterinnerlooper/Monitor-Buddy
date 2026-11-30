@@ -106,6 +106,7 @@
 #include "protocol.h"
 #include "display_fmt.h"
 #include "coin.h"
+#include "prwatch.h"
 
 // Set from the release tag by the release workflow (-DFW_VERSION=\"1.2.0\").
 #ifndef FW_VERSION
@@ -262,6 +263,7 @@ static constexpr uint32_t FETCH_RETRY_MS               = 60000UL;
 static constexpr uint32_t GITHUB_RETRY_MAX_MS          = 120000UL;
 static constexpr uint32_t WEATHER_REFRESH_INTERVAL_MS = 15UL * 60UL * 1000UL;
 static constexpr uint32_t GITHUB_REFRESH_INTERVAL_MS  = 30UL * 60UL * 1000UL;
+static constexpr uint32_t PR_REFRESH_INTERVAL_MS      = 5UL * 60UL * 1000UL;
 
 // Background fetch task. With certificate checks off, an HTTPS fetch used
 // about 3.3 KB; verifying the server's chain takes it to about 3.8 KB
@@ -355,6 +357,7 @@ void drawWeatherIcon(int cx, int cy, int code, bool isDay, uint16_t color);
 bool fetchWeather();
 bool fetchStock();
 bool fetchGithub();
+bool fetchPrs();
 void drawFace(float tx, float ty);
 void drawDigitSegment(int x, int y, int w, int h, int t, uint8_t seg, uint16_t color);
 void drawDigit(int x, int y, uint8_t digit, int w, int h, int t, uint16_t color);
@@ -789,7 +792,8 @@ struct CoinData {
 };
 // One quote per stock slot (indexed like settings.stocks), so tapping back to
 // a stock shows its last value at once.
-struct NetData     { WeatherData weather; StockData stocks[SETTINGS_STOCK_MAX]; GithubData github; CoinData coins[SETTINGS_COIN_MAX]; };
+struct PrData      { bool valid; int failing, review; uint32_t updatedAt; };
+struct NetData     { WeatherData weather; StockData stocks[SETTINGS_STOCK_MAX]; GithubData github; CoinData coins[SETTINGS_COIN_MAX]; PrData prs; };
 
 NetData           netShared = {};
 NetData           netView   = {};
@@ -1471,6 +1475,46 @@ bool fetchCoin() {
 }
 
 // ── GitHub fetch ──────────────────────────────────────────
+
+// Two unauthenticated search calls (failing PRs, PRs awaiting review). Only
+// HTTP 200 with an integer total_count counts; any failure publishes nothing,
+// so a rate-limited search can never clear a real alert with zeros.
+bool fetchPrs() {
+  if (!githubConfigured()) return false;
+  if (!ensureWifi()) return false;
+  WiFiClientSecure client;
+  client.useBuiltinCACertBundle();
+  client.setHandshakeTimeout(TLS_HANDSHAKE_TIMEOUT_S);
+  JsonDocument filter;
+  filter["total_count"] = true;
+  int counts[2];
+  const PrQuery queries[2] = { PR_FAILING, PR_REVIEW };
+  for (int i = 0; i < 2; i++) {
+    char url[192];
+    if (!prSearchUrl(queries[i], settings.githubUser, url, sizeof url)) return false;
+    HTTPClient http;
+    http.useHTTP10(true);   // no chunked framing, so getStream() is the plain body
+    http.setTimeout(HTTP_TIMEOUT_MS);
+    http.setConnectTimeout(HTTP_CONNECT_TIMEOUT_MS);
+    if (!http.begin(client, url)) return false;
+    http.addHeader("User-Agent", "ESP32-C6-Touch-LCD");
+    http.addHeader("Accept", "application/vnd.github+json");
+    if (http.GET() != HTTP_CODE_OK) { http.end(); return false; }
+    JsonDocument doc;
+    DeserializationError err = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+    http.end();
+    if (err) return false;
+    counts[i] = prTotalCount(doc);
+    if (counts[i] < 0) return false;
+  }
+  PrData p;
+  p.failing   = counts[0];
+  p.review    = counts[1];
+  p.updatedAt = millis();
+  p.valid     = true;
+  publishNetData(netShared.prs, p);
+  return true;
+}
 
 bool fetchGithub() {
   if (!githubConfigured()) return false;
@@ -2971,7 +3015,7 @@ static void logNetHealth() {
 }
 
 void netTask(void *) {
-  FetchPacer weatherPacer, stockPacer, githubPacer, finnhubCoinPacer, coinbasePacer;
+  FetchPacer weatherPacer, stockPacer, githubPacer, prPacer, finnhubCoinPacer, coinbasePacer;
   uint32_t lastHealthLogMs = millis();
   bool tlsHealthLogged = false;
 
@@ -3001,7 +3045,7 @@ void netTask(void *) {
       stockFetchIdx = slot;
       runFetch("stock", fetchStock, stockPacer, now, 0, FETCH_RETRY_MS);
       ran = usedTls = true;
-    } else if (settings.pages[PAGE_WEATHER]
+    } else if ((settings.pages[PAGE_WEATHER] || settings.reactiveFace)
         && (!netShared.weather.valid || now - netShared.weather.updatedAt >= WEATHER_REFRESH_INTERVAL_MS)
         && weatherPacer.ready(now)) {
       runFetch("weather", fetchWeather, weatherPacer, now, 0, FETCH_RETRY_MS);
@@ -3010,6 +3054,11 @@ void netTask(void *) {
         && (!netShared.github.valid || now - netShared.github.updatedAt >= GITHUB_REFRESH_INTERVAL_MS)
         && githubPacer.ready(now)) {
       runFetch("github", fetchGithub, githubPacer, now, 0, GITHUB_RETRY_MAX_MS);
+      ran = usedTls = true;
+    } else if (settings.reactiveFace && githubConfigured()
+        && (!netShared.prs.valid || now - netShared.prs.updatedAt >= PR_REFRESH_INTERVAL_MS)
+        && prPacer.ready(now)) {
+      runFetch("prs", fetchPrs, prPacer, now, 0, GITHUB_RETRY_MAX_MS);
       ran = usedTls = true;
     }
 

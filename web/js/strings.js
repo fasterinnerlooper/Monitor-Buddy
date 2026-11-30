@@ -343,7 +343,7 @@ export const S = {
     pages: "Choose which pages I show and cycle through. If you turn them all off, I keep the face on so the screen is never empty.",
     ticker: "A US stock symbol, for example `AAPL` or `AVGO`. The free Finnhub plan only covers US stocks. Press Check to test it together with your key.",
     stock_key: "A free key from Finnhub for the stock page. Sign up at [finnhub.io/register](https://finnhub.io/register), then copy the API key from your dashboard. It's saved on the Buddy and included in backups, so keep backup files private. Leave it empty if you don't want the stock page.",
-    github_user: "Your GitHub user name, for the followers and repos page. Only public numbers are shown. Leave it empty to hide that page. Press Check to make sure it exists.",
+    github_user: "Your GitHub user name, for the followers and repos page. Only public numbers are shown. Leave it empty to hide that page. With Reactive face on, it is also used to check your public pull requests every 5 minutes, even when that page is off. Press Check to make sure it exists.",
     theme: "Five colour styles for the clock, weather, stock and other pages: Classic, Minimal, Semantic, Warm amber and Cool teal. The preview shows each one.",
     mount: "Which side of your monitor I'm mounted on. Right turns my screen, touch and eyes around by 180° so everything reads the right way up.",
   },

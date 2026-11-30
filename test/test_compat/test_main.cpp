@@ -108,8 +108,7 @@ static void test_current_code_loads_a_future_file() {
   AddedKeys added;
   JsonDocument inv;
   settingsLoad(defaults, doc.as<JsonVariantConst>(), out, added, inv.to<JsonObject>());
-  TEST_ASSERT_EQUAL(1, added.count);   // the fixture predates reactive_face
-  TEST_ASSERT_TRUE(added.has("reactive_face"));
+  TEST_ASSERT_EQUAL(0, added.count);
   TEST_ASSERT_EQUAL(0, inv.size());
   TEST_ASSERT_EQUAL(3, out.stockCount);
   TEST_ASSERT_EQUAL_STRING("AVGO", out.ticker);

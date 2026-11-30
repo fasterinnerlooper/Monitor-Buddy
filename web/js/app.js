@@ -1733,7 +1733,7 @@ function showForm({ say: message = "", tone = "", focus, moved = 0 } = {}) {
       level: f.config.brightness ?? DEFAULTS.brightness, set: (l) => { f.config.brightness = l; } });
     const levelRows = h("div", {}, dayLevel.el);
     const levelNote = note("", "note--info");
-    // The reactive face (new in 1.3): one switch, with the same note below 1.3.
+    // The reactive face (new in the release after 1.3.0): one switch, with the same note for an older target.
     const reactiveRow = switchRow({ label: S.form.reactiveFace, checked: f.config.reactive_face !== false, help: "reactive_face",
       badgeKey: "reactive_face", errorKey: "reactive_face", set: (v) => { f.config.reactive_face = v; } });
     const reactiveNote = note("", "note--info");

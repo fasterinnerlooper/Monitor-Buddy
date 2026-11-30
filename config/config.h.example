@@ -99,7 +99,7 @@
 
 // ── Clock and night mode ────────────────────────────────────
 // Defaults for a board with no saved settings; the web flasher changes them
-// afterwards. Both are off.
+// afterwards. Both of these are off (REACTIVE_FACE is on).
 // CLOCK_12H: true shows 1-12 with AM/PM, false shows 00-23.
 // NIGHT_MODE: true dims the backlight from NIGHT_START_HOUR until
 // NIGHT_END_HOUR (local time, 0-23, the span may cross midnight) to

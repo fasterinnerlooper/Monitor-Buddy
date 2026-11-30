@@ -192,7 +192,7 @@ Open `config/config.h` and change these `#define` lines:
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `MOUNTING_LOCATION`            | `LEFT` or `RIGHT`, the side of the monitor your Buddy is mounted on                                                           |
 | `THEME`                        | `0` to `4`, see the comments above the line                                                                                   |
-| `GITHUB_USER`                  | your GitHub username to show the GitHub page; `""` (the default) hides it                                                     |
+| `GITHUB_USER`                  | your GitHub username to show the GitHub page; `""` (the default) hides it; also used to check your public pull requests for Reactive face |
 | `TIMEZONE`                     | your IANA timezone name, for example `"Europe/Berlin"` ([list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) |
 | `TZ_OFFSET_HOURS`              | your offset from UTC in hours, for example `1` for CET, `-5` for US Eastern                                                   |
 | `TICKER`                       | a US stock symbol, for example `"AAPL"`                                                                                       |
@@ -202,6 +202,7 @@ Open `config/config.h` and change these `#define` lines:
 | `SHOW_FACE`, `SHOW_CLOCK`, ... | `true` or `false` to enable or disable each page                                                                              |
 | `TZ_RULE`                      | optional, a POSIX time zone rule with daylight saving; `""` uses `TZ_OFFSET_HOURS`                                            |
 | `CLOCK_12H`                    | `true` for a 12-hour clock with AM/PM; `false` (the default) for 24 hours                                                     |
+| `REACTIVE_FACE`                | `true` (the default) lets the face react on its own to weather, your open pull requests, taps and the night; `false` keeps it plain |
 | `NIGHT_MODE`                   | `true` to dim the screen between `NIGHT_START_HOUR` and `NIGHT_END_HOUR` (whole hours 0-23, they must differ)                 |
 | `NIGHT_BRIGHTNESS`             | the night level, 8-255                                                                                                        |
 

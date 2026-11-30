@@ -24,6 +24,7 @@ It is a small touchscreen that clips onto the edge of your screen and keeps you 
 It is also genuinely useful when you swipe past the face:
 
 - **Animated face** with several expressions, driven by the on-board QMI8658 motion sensor
+- **Reactive face**: the eyes brighten up in nice weather, droop in the rain, and glare when CI fails on one of your public pull requests or look sideways at you when a review is waiting. A tap keeps your chosen face for 10 minutes. On by default; switch it off in the web flasher.
 - **Clock** and **weekday / date**, kept accurate over NTP, in 24-hour or 12-hour format
 - **Weather** for your location (temperature, conditions, humidity, wind)
 - **Moon phase** with illumination percentage
@@ -267,6 +268,7 @@ To change the Wi-Fi later, **press and hold anywhere on the touchscreen for abou
 | Swipe left / right                              | Next / previous page                                                                             |
 | Swipe up / down                                 | Brighter / dimmer. Keep dragging for bigger steps. The level is remembered across restarts.      |
 | Tap the face                                    | Change the expression                                                                            |
+| Tap the face, with Reactive face on             | Holds the chosen mood for 10 minutes                                                             |
 | Tap the stock or coin page                      | Next stock or coin, when you have more than one. The dots on the right edge show which one.      |
 | Double-tap                                      | Stop or restart the automatic page scrolling                                                     |
 | Tilt or move the Buddy                          | The eyes follow the motion                                                                       |

@@ -62,6 +62,12 @@ test("the placeholder Finnhub key counts as empty", () => {
   assert.equal(parseConfigH('#define STOCKKEY "xxxxxxx"\n', table).config.stock_key, "");
 });
 
+test("REACTIVE_FACE maps onto reactive_face", () => {
+  assert.equal(parseConfigH("#define REACTIVE_FACE false\n", table).config.reactive_face, false);
+  assert.equal(parseConfigH("#define REACTIVE_FACE true\n", table).config.reactive_face, true);
+  assert.deepEqual(parseConfigH("#define REACTIVE_FACE false\n", table).skipped, []);
+});
+
 test("the night mode and clock defines map onto clock_format and night.*", () => {
   const text = "#define CLOCK_12H true\n#define NIGHT_MODE true\n#define NIGHT_START_HOUR 22\n#define NIGHT_END_HOUR 6\n#define NIGHT_BRIGHTNESS 40\n";
   const r = parseConfigH(text, table);

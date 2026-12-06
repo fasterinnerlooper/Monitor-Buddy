@@ -28,7 +28,7 @@ const good = (patch) => {
 
 test("KEYS are the firmware's keys in the firmware's order", () => {
   assert.deepEqual(KEYS, ["mount", "theme", "brightness", "github_user", "github_token", "github_repos", "tz_name", "tz_rule", "ticker", "stocks",
-    "stock_key", "coins", "lat", "lon", "clock_format", "temp_unit", "wind_unit", "night", "pages"]);
+    "stock_key", "coins", "lat", "lon", "clock_format", "temp_unit", "wind_unit", "night", "pages", "reactive_face"]);
 });
 
 test("PAGE_KEYS are the firmware's pages in order", () => {
@@ -348,6 +348,10 @@ test("unsupportedKeys names the top-level keys that lost something", () => {
   assert.deepEqual(unsupportedKeys(DEFAULTS, supported), ["stocks", "coins", "wind_unit", "pages"]);
   assert.deepEqual(unsupportedKeys(DEFAULTS, new Set(BASELINE_PATHS)), ["stocks", "coins", "pages"]);
   assert.deepEqual(unsupportedKeys(DEFAULTS, new Set(PATHS_BY_CFG[2])), []);
+  // reactive_face came with settings format 4.
+  const withFace = { ...DEFAULTS, reactive_face: true };
+  assert.deepEqual(unsupportedKeys(withFace, new Set(PATHS_BY_CFG[3])), ["reactive_face"]);
+  assert.deepEqual(unsupportedKeys(withFace, new Set(PATHS_BY_CFG[4])), []);
 });
 
 test("newlyOffered lists what a flash adds", () => {
@@ -379,6 +383,9 @@ test("PATHS_BY_CFG: 1 is the frozen baseline, 2 adds the stocks", () => {
     "coins", "coins.pair", "coins.source", "coins.on", "pages.coin",
     "clock_format", "night.enabled", "night.start", "night.end", "night.brightness", "brightness"]);
   assert.ok(Object.isFrozen(PATHS_BY_CFG) && Object.isFrozen(PATHS_BY_CFG[2]));
+  assert.equal(PATHS_BY_CFG[3].includes("reactive_face"), false);
+  assert.deepEqual([...PATHS_BY_CFG[4]], [...PATHS_BY_CFG[3], "github_token", "github_repos", "reactive_face"]);
+  assert.ok(Object.isFrozen(PATHS_BY_CFG[4]));
 });
 
 test("PATHS_BY_CFG: 3 is entry 2 plus the Christmas page", () => {

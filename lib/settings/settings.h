@@ -69,6 +69,7 @@ struct Settings {
   uint8_t windUnit;           // WIND_*
   Night   night;
   bool    pages[SETTINGS_PAGE_COUNT];
+  bool    reactiveFace;       // the face reacts to weather and GitHub; false = as before
 };
 
 // POSIX rule for a fixed UTC offset in hours, rounded to 15 minutes:

@@ -108,6 +108,7 @@
 #include "protocol.h"
 #include "display_fmt.h"
 #include "coin.h"
+#include "prwatch.h"
 
 // Set from the release tag by the release workflow (-DFW_VERSION=\"1.2.0\").
 #ifndef FW_VERSION
@@ -177,7 +178,7 @@ static_assert(sizeof(AP_SSID) >= 2 && sizeof(AP_SSID) <= 27, "AP_SSID must be 1-
 #ifndef CLOCK_12H
   #define CLOCK_12H false
 #endif
-// REACTIVE_FACE   true lets the face react on its own to the weather.
+// REACTIVE_FACE   true lets the face react on its own (weather, GitHub PRs).
 #ifndef REACTIVE_FACE
   #define REACTIVE_FACE false
 #endif
@@ -264,6 +265,7 @@ static constexpr uint32_t FETCH_RETRY_MS               = 60000UL;
 static constexpr uint32_t GITHUB_RETRY_MAX_MS          = 120000UL;
 static constexpr uint32_t WEATHER_REFRESH_INTERVAL_MS = 15UL * 60UL * 1000UL;
 static constexpr uint32_t GITHUB_REFRESH_INTERVAL_MS  = 30UL * 60UL * 1000UL;
+static constexpr uint32_t PR_REFRESH_INTERVAL_MS      = 5UL * 60UL * 1000UL;
 
 // Background fetch task. With certificate checks off, an HTTPS fetch used
 // about 3.3 KB; verifying the server's chain takes it to about 3.8 KB
@@ -357,6 +359,7 @@ void drawWeatherIcon(int cx, int cy, int code, bool isDay, uint16_t color);
 bool fetchWeather();
 bool fetchStock();
 bool fetchGithub();
+bool fetchPrs();
 void drawFace(float tx, float ty);
 void drawDigitSegment(int x, int y, int w, int h, int t, uint8_t seg, uint16_t color);
 void drawDigit(int x, int y, uint8_t digit, int w, int h, int t, uint16_t color);
@@ -803,7 +806,8 @@ struct CoinData {
 };
 // One quote per stock slot (indexed like settings.stocks), so tapping back to
 // a stock shows its last value at once.
-struct NetData     { WeatherData weather; StockData stocks[SETTINGS_STOCK_MAX]; GithubData github; GithubSummary githubSummary; CoinData coins[SETTINGS_COIN_MAX]; };
+struct PrData      { bool valid; int failing, review; uint32_t updatedAt; };
+struct NetData     { WeatherData weather; StockData stocks[SETTINGS_STOCK_MAX]; GithubData github; GithubSummary githubSummary; CoinData coins[SETTINGS_COIN_MAX]; PrData prs; };
 
 NetData           netShared = {};
 NetData           netView   = {};
@@ -1608,6 +1612,30 @@ static int githubCount(const char *url, const char *token, bool search, int &cou
   }
   http.end();
   return status;
+}
+
+// Two unauthenticated search calls (failing PRs, PRs awaiting review). Only
+// HTTP 200 with a complete integer total_count counts; any failure publishes
+// nothing, so a rate-limited or timed-out search can never clear a real alert
+// with zeros.
+bool fetchPrs() {
+  if (!githubConfigured()) return false;
+  if (!ensureWifi()) return false;
+  int counts[2];
+  const PrQuery queries[2] = { PR_FAILING, PR_REVIEW };
+  for (int i = 0; i < 2; i++) {
+    char url[192];
+    if (!prSearchUrl(queries[i], settings.githubUser, url, sizeof url)) return false;
+    githubCount(url, "", true, counts[i]);
+    if (counts[i] < 0) return false;
+  }
+  PrData p;
+  p.failing   = counts[0];
+  p.review    = counts[1];
+  p.updatedAt = millis();
+  p.valid     = true;
+  publishNetData(netShared.prs, p);
+  return true;
 }
 
 // Fetch one count per pass so other background sources can run between requests.
@@ -3200,6 +3228,7 @@ void updateReactiveMood() {
   if (!settings.reactiveFace) return;
   const uint32_t now = millis();
   const WeatherData &w = netView.weather;
+  const PrData &pr = netView.prs;
   const bool fahrenheit = settings.tempUnit == TEMP_FAHRENHEIT;
 
   bool improved = false;
@@ -3212,6 +3241,7 @@ void updateReactiveMood() {
   in.now = now;
   in.manualSet = moodManualSet; in.manualMood = moodManual; in.manualAt = moodManualAt;
   in.night = nightActive;
+  in.prValid = pr.valid; in.prAt = pr.updatedAt; in.prFailing = pr.failing; in.prReview = pr.review;
   in.weatherValid = w.valid; in.weatherAt = w.updatedAt; in.code = w.code; in.temp = w.temp;
   in.fahrenheit = fahrenheit; in.isDay = w.isDay;
 
@@ -3309,7 +3339,7 @@ static void logNetHealth() {
 }
 
 void netTask(void *) {
-  FetchPacer weatherPacer, stockPacer, githubPacer, githubSummaryPacer, finnhubCoinPacer, coinbasePacer;
+  FetchPacer weatherPacer, stockPacer, githubPacer, githubSummaryPacer, prPacer, finnhubCoinPacer, coinbasePacer;
   uint32_t lastHealthLogMs = millis();
   bool tlsHealthLogged = false;
 
@@ -3354,6 +3384,11 @@ void netTask(void *) {
         (!netShared.githubSummary.valid || now - netShared.githubSummary.updatedAt >= GITHUB_REFRESH_INTERVAL_MS) &&
         githubSummaryPacer.ready(now)) {
       runFetch("github summary", fetchGithubSummary, githubSummaryPacer, now, 0, GITHUB_RETRY_MAX_MS);
+      ran = usedTls = true;
+    } else if (settings.reactiveFace && githubConfigured()
+        && (!netShared.prs.valid || now - netShared.prs.updatedAt >= PR_REFRESH_INTERVAL_MS)
+        && prPacer.ready(now)) {
+      runFetch("prs", fetchPrs, prPacer, now, 0, GITHUB_RETRY_MAX_MS);
       ran = usedTls = true;
     }
 

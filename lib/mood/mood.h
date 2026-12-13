@@ -3,7 +3,8 @@
 // Arduino headers, so it is unit-tested on the PC (pio test -e native) and
 // compiled into the firmware.
 //
-// Layers, highest first: transient > manual hold > night > weather > NORMAL.
+// Layers, highest first: transient > manual hold > night > PR alert
+// (failing beats review) > weather > NORMAL.
 #include <stdint.h>
 
 // Face moods. Values match the face renderer's mood table.
@@ -21,6 +22,7 @@
 static const uint32_t MOOD_MANUAL_HOLD_MS   = 600000;   // manual mood holds 10 min
 static const uint32_t MOOD_SPIN_MS          = 3000;     // spin transient (SURPRISED)
 static const uint32_t MOOD_IMPROVED_MS      = 60000;    // weather-improved (EXCITED)
+static const uint32_t MOOD_PR_STALE_MS      = 1800000;  // PR data older than 30 min is ignored
 static const uint32_t MOOD_WEATHER_STALE_MS = 3600000;  // weather older than 60 min is ignored
 
 enum WeatherBucket : uint8_t { WB_UNKNOWN, WB_GOOD, WB_NEUTRAL, WB_BAD };
@@ -45,12 +47,13 @@ struct MoodInputs {
   bool transientSet; uint8_t transientMood; uint32_t transientUntil;
   bool manualSet;    uint8_t manualMood;    uint32_t manualAt;
   bool night;
+  bool prValid; uint32_t prAt; int prFailing; int prReview;
   bool weatherValid; uint32_t weatherAt; int code; int temp; bool fahrenheit; bool isDay;
 };
 
-enum MoodLayer : uint8_t { ML_TRANSIENT, ML_MANUAL, ML_NIGHT, ML_WEATHER, ML_DEFAULT };
+enum MoodLayer : uint8_t { ML_TRANSIENT, ML_MANUAL, ML_NIGHT, ML_PR, ML_WEATHER, ML_DEFAULT };
 struct MoodPick { uint8_t mood; MoodLayer layer; };
 
 MoodPick    resolveMood(const MoodInputs &in);
 bool        manualHoldActive(const MoodInputs &in);
-const char *moodLayerName(MoodLayer l);   // "transient","manual","night","weather","default"
+const char *moodLayerName(MoodLayer l);   // "transient","manual","night","pr","weather","default"

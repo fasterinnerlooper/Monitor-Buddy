@@ -73,6 +73,7 @@ static void test_order() {
   in.transientSet = true; in.transientMood = MOOD_SURPRISED; in.transientUntil = in.now + 1000;
   in.manualSet = true; in.manualMood = MOOD_LOVE; in.manualAt = in.now - 1000;
   in.night = true;
+  in.prValid = true; in.prAt = in.now - 1000; in.prFailing = 1;
   in.weatherValid = true; in.weatherAt = in.now - 1000; in.code = 61; in.temp = 20; in.isDay = true;
 
   MoodPick p = resolveMood(in);
@@ -91,6 +92,11 @@ static void test_order() {
 
   in.night = false;
   p = resolveMood(in);
+  TEST_ASSERT_EQUAL(ML_PR, p.layer);
+  TEST_ASSERT_EQUAL(MOOD_ANGRY, p.mood);
+
+  in.prValid = false;
+  p = resolveMood(in);
   TEST_ASSERT_EQUAL(ML_WEATHER, p.layer);
   TEST_ASSERT_EQUAL(MOOD_SAD, p.mood);
 
@@ -98,6 +104,22 @@ static void test_order() {
   p = resolveMood(in);
   TEST_ASSERT_EQUAL(ML_DEFAULT, p.layer);
   TEST_ASSERT_EQUAL(MOOD_NORMAL, p.mood);
+}
+
+static void test_pr_failing_beats_review() {
+  MoodInputs in = base();
+  in.prValid = true; in.prAt = in.now;
+  in.prFailing = 1; in.prReview = 2;
+  TEST_ASSERT_EQUAL(MOOD_ANGRY, resolveMood(in).mood);
+  in.prFailing = 0; in.prReview = 1;
+  TEST_ASSERT_EQUAL(MOOD_SUSPICIOUS, resolveMood(in).mood);
+  in.prReview = 0;
+  MoodPick p = resolveMood(in);
+  TEST_ASSERT_EQUAL(ML_DEFAULT, p.layer);
+  in.weatherValid = true; in.weatherAt = in.now; in.code = 0; in.temp = 20; in.isDay = true;
+  p = resolveMood(in);
+  TEST_ASSERT_EQUAL(ML_WEATHER, p.layer);
+  TEST_ASSERT_EQUAL(MOOD_HAPPY, p.mood);
 }
 
 static void test_manual_hold_expires() {
@@ -127,8 +149,13 @@ static void test_transient_beats_manual() {
   TEST_ASSERT_EQUAL(ML_TRANSIENT, resolveMood(in).layer);
 }
 
-static void test_stale_weather_drops_out() {
+static void test_stale_pr_and_weather_drop_out() {
   MoodInputs in = base();
+  in.prValid = true; in.prFailing = 1; in.prAt = in.now - 1800000;
+  TEST_ASSERT_NOT_EQUAL(ML_PR, resolveMood(in).layer);
+  in.prAt = in.now - 1799999;
+  TEST_ASSERT_EQUAL(ML_PR, resolveMood(in).layer);
+  in.prValid = false;
   in.weatherValid = true; in.weatherAt = in.now - 3600000;
   in.code = 61; in.temp = 20; in.isDay = true;
   TEST_ASSERT_EQUAL(ML_DEFAULT, resolveMood(in).layer);
@@ -147,6 +174,7 @@ static void test_layer_names() {
   TEST_ASSERT_EQUAL_STRING("transient", moodLayerName(ML_TRANSIENT));
   TEST_ASSERT_EQUAL_STRING("manual", moodLayerName(ML_MANUAL));
   TEST_ASSERT_EQUAL_STRING("night", moodLayerName(ML_NIGHT));
+  TEST_ASSERT_EQUAL_STRING("pr", moodLayerName(ML_PR));
   TEST_ASSERT_EQUAL_STRING("weather", moodLayerName(ML_WEATHER));
   TEST_ASSERT_EQUAL_STRING("default", moodLayerName(ML_DEFAULT));
 }
@@ -161,10 +189,11 @@ int main() {
   RUN_TEST(test_watch_night_resets);
   RUN_TEST(test_watch_stale_gap_resets);
   RUN_TEST(test_order);
+  RUN_TEST(test_pr_failing_beats_review);
   RUN_TEST(test_manual_hold_expires);
   RUN_TEST(test_transient_expires);
   RUN_TEST(test_transient_beats_manual);
-  RUN_TEST(test_stale_weather_drops_out);
+  RUN_TEST(test_stale_pr_and_weather_drop_out);
   RUN_TEST(test_hold_survives_wrap);
   RUN_TEST(test_layer_names);
   return UNITY_END();

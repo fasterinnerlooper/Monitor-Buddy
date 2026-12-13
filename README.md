@@ -30,7 +30,7 @@ It is a small touchscreen that clips onto the edge of your screen and keeps you 
 It is also genuinely useful when you swipe past the face:
 
 - **Animated face** with several expressions, driven by the on-board QMI8658 motion sensor
-- **Reactive face**: the eyes brighten up in nice weather, droop in the rain, perk up when it snows, and look sideways at a thunderstorm. A tap keeps your chosen face for 10 minutes. Off by default; switch it on in the web flasher.
+- **Reactive face**: the eyes brighten up in nice weather, droop in the rain, perk up when it snows, and look sideways at a thunderstorm. With a GitHub username set, they also glare when CI fails on one of your public pull requests and look sideways when one is waiting for your review. A tap keeps your chosen face for 10 minutes. Off by default; switch it on in the web flasher.
 - **Clock** and **weekday / date**, kept accurate over NTP, in 24-hour or 12-hour format
 - **Weather** for your location (temperature, conditions, humidity, wind)
 - **Moon phase** with illumination percentage
@@ -211,7 +211,7 @@ Open `config/config.h` and change these `#define` lines:
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `MOUNTING_LOCATION`            | `LEFT` or `RIGHT`, the side of the monitor your Buddy is mounted on                                                           |
 | `THEME`                        | `0` to `4`, see the comments above the line                                                                                   |
-| `GITHUB_USER`                  | your GitHub username to show the GitHub page; `""` (the default) hides it                                                     |
+| `GITHUB_USER`                  | your GitHub username to show the GitHub page; `""` (the default) hides it; also used to check your public pull requests for Reactive face |
 | `TIMEZONE`                     | your IANA timezone name, for example `"Europe/Berlin"` ([list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)) |
 | `TZ_OFFSET_HOURS`              | your offset from UTC in hours, for example `1` for CET, `-5` for US Eastern                                                   |
 | `TICKER`                       | a US stock symbol, for example `"AAPL"`                                                                                       |
@@ -221,7 +221,7 @@ Open `config/config.h` and change these `#define` lines:
 | `SHOW_FACE`, `SHOW_CLOCK`, ... | `true` or `false` to enable or disable each page                                                                              |
 | `TZ_RULE`                      | optional, a POSIX time zone rule with daylight saving; `""` uses `TZ_OFFSET_HOURS`                                            |
 | `CLOCK_12H`                    | `true` for a 12-hour clock with AM/PM; `false` (the default) for 24 hours                                                     |
-| `REACTIVE_FACE`                | `true` lets the face react on its own to the weather, taps and the night; `false` (the default) keeps it plain |
+| `REACTIVE_FACE`                | `true` lets the face react on its own to the weather, your public pull requests, taps and the night; `false` (the default) keeps it plain |
 | `NIGHT_MODE`                   | `true` to dim the screen between `NIGHT_START_HOUR` and `NIGHT_END_HOUR` (whole hours 0-23, they must differ)                 |
 | `NIGHT_BRIGHTNESS`             | the night level, 8-255                                                                                                        |
 

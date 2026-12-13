@@ -49,6 +49,10 @@ MoodPick resolveMood(const MoodInputs &in) {
     return { in.transientMood, ML_TRANSIENT };
   if (manualHoldActive(in)) return { in.manualMood, ML_MANUAL };
   if (in.night) return { MOOD_SLEEPY, ML_NIGHT };
+  if (in.prValid && (uint32_t)(in.now - in.prAt) < MOOD_PR_STALE_MS) {
+    if (in.prFailing > 0) return { MOOD_ANGRY, ML_PR };
+    if (in.prReview > 0) return { MOOD_SUSPICIOUS, ML_PR };
+  }
   if (in.weatherValid && (uint32_t)(in.now - in.weatherAt) < MOOD_WEATHER_STALE_MS) {
     uint8_t m = weatherMood(in.code, in.temp, in.fahrenheit, in.isDay);
     if (m != MOOD_NORMAL) return { m, ML_WEATHER };
@@ -61,6 +65,7 @@ const char *moodLayerName(MoodLayer l) {
     case ML_TRANSIENT: return "transient";
     case ML_MANUAL: return "manual";
     case ML_NIGHT: return "night";
+    case ML_PR: return "pr";
     case ML_WEATHER: return "weather";
     default: return "default";
   }

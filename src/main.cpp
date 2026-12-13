@@ -177,6 +177,10 @@ static_assert(sizeof(AP_SSID) >= 2 && sizeof(AP_SSID) <= 27, "AP_SSID must be 1-
 #ifndef CLOCK_12H
   #define CLOCK_12H false
 #endif
+// REACTIVE_FACE   true lets the face react on its own to the weather.
+#ifndef REACTIVE_FACE
+  #define REACTIVE_FACE false
+#endif
 #ifndef NIGHT_MODE
   #define NIGHT_MODE false
 #endif
@@ -653,18 +657,10 @@ static constexpr uint8_t PAGE_COIN    = 7;
 static constexpr uint8_t PAGE_XMAS    = 8;
 
 // -- Face expressions (ported from DESKBUDDY-1.0, Edison Science Corner) --
-// 9 moods, cycled by single-tapping the face page. A fast spin of the board
-// still snaps to SURPRISED (see readSensors).
-#define MOOD_NORMAL      0
-#define MOOD_HAPPY       1
-#define MOOD_SURPRISED   2
-#define MOOD_SLEEPY      3
-#define MOOD_ANGRY       4
-#define MOOD_SAD         5
-#define MOOD_EXCITED     6
-#define MOOD_LOVE        7
-#define MOOD_SUSPICIOUS  8
-static const uint8_t FACE_MOOD_COUNT = 9;
+// 9 moods (MOOD_* in mood.h), cycled by single-tapping the face page. A fast
+// spin of the board snaps to SURPRISED (see readSensors). With reactive_face
+// on, updateReactiveMood() picks the mood instead.
+#include "mood.h"
 static const uint32_t PAGE_AUTO_INTERVAL_MS = 8000;
 static const uint16_t FG = RGB565_WHITE;
 static const uint16_t BG = RGB565_BLACK;
@@ -721,6 +717,16 @@ uint8_t  pageOrder[APP_COUNT];  // enabled page IDs, built from settings.pages a
 uint8_t  pageCount       = 0;   // how many pages are enabled
 uint8_t  currentPageIdx  = 0;   // index into pageOrder[] of the current page
 uint8_t  faceMood        = 0;
+// Reactive face state (reactive_face on; see updateReactiveMood).
+static bool         moodManualSet      = false;
+static uint8_t      moodManual         = MOOD_NORMAL;
+static uint32_t     moodManualAt       = 0;
+static bool         moodTransientSet   = false;
+static uint8_t      moodTransient      = MOOD_NORMAL;
+static uint32_t     moodTransientUntil = 0;
+static WeatherWatch weatherWatch;
+static uint32_t     weatherSeenAt      = 0;
+static MoodPick     lastPick           = { 0xFF, ML_DEFAULT };  // no pick yet: the first one logs
 uint16_t touchStartX     = 0;
 uint16_t touchStartY     = 0;
 uint16_t touchLastX      = 0;
@@ -2450,6 +2456,7 @@ Settings defaultsFromConfig() {
   strlcpy(d.lat,      LAT,      sizeof(d.lat));
   strlcpy(d.lon,      LONG,     sizeof(d.lon));
   d.clockFormat = CLOCK_12H ? CLOCK_12H_FORMAT : CLOCK_24H;
+  d.reactiveFace = REACTIVE_FACE;
   d.brightness = BRIGHTNESS_DEFAULT;
   d.night = {NIGHT_MODE, NIGHT_START_HOUR, NIGHT_END_HOUR, NIGHT_BRIGHTNESS};
   d.tempUnit = TEMP[0] == 'f' ? TEMP_FAHRENHEIT : TEMP_CELSIUS;
@@ -2784,7 +2791,14 @@ void triggerFaceTap() {
   // Single tap: the next entry on a page that has several (face moods, the
   // stocks that are on), else the next page (spec stocks-and-coins §5.1).
   if (currentApp == PAGE_FACE) {
-    faceMood = (faceMood + 1) % FACE_MOOD_COUNT;
+    if (!settings.reactiveFace) {
+      faceMood = (faceMood + 1) % FACE_MOOD_COUNT;
+    } else {                              // a manual hold; a tap ends any transient
+      moodManual       = (faceMood + 1) % FACE_MOOD_COUNT;
+      moodManualSet    = true;
+      moodManualAt     = now;
+      moodTransientSet = false;
+    }
     pressPulse = 1.0f;
   } else if (currentApp == PAGE_STOCK && stockActiveCount >= 2) {
     stockSub = (stockSub + 1) % stockActiveCount;
@@ -2812,7 +2826,16 @@ void readSensors() {
   filteredAy = filteredAy*0.88f + accel.accelY*0.12f;
   filteredGz = filteredGz*0.82f + gyro.gyroZ*0.18f;
   // Fast spin → surprised face
-  if (fabs(filteredGz) > 130.0f) { faceMood = 2; pressPulse = 1.0f; }
+  if (fabs(filteredGz) > 130.0f) {
+    if (!settings.reactiveFace) {
+      faceMood = 2;
+    } else {
+      moodTransient      = MOOD_SURPRISED;
+      moodTransientUntil = millis() + MOOD_SPIN_MS;
+      moodTransientSet   = true;
+    }
+    pressPulse = 1.0f;
+  }
 }
 
 void readTouch() {
@@ -2968,12 +2991,54 @@ void updateNightMode() {
     if (inWindow != nightActive) {
       nightActive = inWindow;
       nightWoken  = false;                                  // a wake ends with its night
-      if (inWindow) faceMood = MOOD_SLEEPY;                 // a tap still changes it
-      else if (faceMood == MOOD_SLEEPY) faceMood = MOOD_NORMAL;
+      if (!settings.reactiveFace) {                         // reactive: the resolver's night layer
+        if (inWindow) faceMood = MOOD_SLEEPY;               // a tap still changes it
+        else if (faceMood == MOOD_SLEEPY) faceMood = MOOD_NORMAL;
+      }
       Serial.printf("Night mode: %s\n", inWindow ? "on" : "off");
     }
   }
   writeBacklight(backlightTarget());
+}
+
+// Reactive face: resolve faceMood from the layers in mood.h once per frame,
+// after snapshotNetData(). Does nothing with reactive_face off.
+void updateReactiveMood() {
+  if (!settings.reactiveFace) return;
+  const uint32_t now = millis();
+  const WeatherData &w = netView.weather;
+  const bool fahrenheit = settings.tempUnit == TEMP_FAHRENHEIT;
+
+  bool improved = false;
+  if (w.valid && w.updatedAt != weatherSeenAt) {          // each reading fed once
+    improved = weatherWatch.feed(weatherBucket(w.code, w.temp, fahrenheit, w.isDay), w.updatedAt);
+    weatherSeenAt = w.updatedAt;
+  }
+
+  MoodInputs in;
+  in.now = now;
+  in.manualSet = moodManualSet; in.manualMood = moodManual; in.manualAt = moodManualAt;
+  in.night = nightActive;
+  in.weatherValid = w.valid; in.weatherAt = w.updatedAt; in.code = w.code; in.temp = w.temp;
+  in.fahrenheit = fahrenheit; in.isDay = w.isDay;
+
+  // "Weather improved" is dropped, not deferred, under a manual hold or night.
+  if (improved && !manualHoldActive(in) && !nightActive) {
+    moodTransient      = MOOD_EXCITED;
+    moodTransientUntil = now + MOOD_IMPROVED_MS;
+    moodTransientSet   = true;
+  }
+  in.transientSet = moodTransientSet; in.transientMood = moodTransient; in.transientUntil = moodTransientUntil;
+
+  const MoodPick pick = resolveMood(in);
+  faceMood = pick.mood;
+  // Retire lapsed holds so a millis() wrap (~24.8 / 49.7 days) cannot revive them.
+  if (moodTransientSet && pick.layer != ML_TRANSIENT) moodTransientSet = false;
+  if (moodManualSet && !manualHoldActive(in)) moodManualSet = false;
+  if (pick.mood != lastPick.mood || pick.layer != lastPick.layer) {
+    Serial.printf("[mood] %u (%s)\n", (unsigned)pick.mood, moodLayerName(pick.layer));
+    lastPick = pick;
+  }
 }
 
 void updateFaceTimers() {
@@ -3081,7 +3146,7 @@ void netTask(void *) {
       stockFetchIdx = slot;
       runFetch("stock", fetchStock, stockPacer, now, 0, FETCH_RETRY_MS);
       ran = usedTls = true;
-    } else if (settings.pages[PAGE_WEATHER]
+    } else if ((settings.pages[PAGE_WEATHER] || settings.reactiveFace)
         && (!netShared.weather.valid || now - netShared.weather.updatedAt >= WEATHER_REFRESH_INTERVAL_MS)
         && weatherPacer.ready(now)) {
       runFetch("weather", fetchWeather, weatherPacer, now, 0, FETCH_RETRY_MS);
@@ -3343,6 +3408,7 @@ void loop() {
   }
 
   snapshotNetData();
+  updateReactiveMood();
   switch (currentApp) {
     case 0: drawFace(tx, ty); break;
     case 1: drawClock();      break;

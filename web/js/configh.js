@@ -53,7 +53,7 @@ export function parseConfigH(text, table) {
     if (!m) continue;
     const [, name, rest] = m;
     const known = name === "MOUNTING_LOCATION" || name === "STOCKKEY" ||
-      name in DIRECT || name in PAGE_DEFINES || name in NIGHT_DEFINES || name === "CLOCK_12H" || HELPERS.includes(name);
+      name in DIRECT || name in PAGE_DEFINES || name in NIGHT_DEFINES || name === "CLOCK_12H" || name === "REACTIVE_FACE" || HELPERS.includes(name);
     if (!known) { skipped.push(name); continue; }
     defines.set(name, readValue(rest));
   }
@@ -85,6 +85,7 @@ export function parseConfigH(text, table) {
   if (Object.keys(pages).length) config.pages = pages;
 
   if (typeof defines.get("CLOCK_12H") === "boolean") config.clock_format = defines.get("CLOCK_12H") ? "12h" : "24h";
+  if (typeof defines.get("REACTIVE_FACE") === "boolean") config.reactive_face = defines.get("REACTIVE_FACE");
   const night = {};
   for (const [name, key] of Object.entries(NIGHT_DEFINES)) {
     const v = defines.get(name);
@@ -94,7 +95,7 @@ export function parseConfigH(text, table) {
 
   // The 1.3 keys count as imported when present, but are not "defaulted" when
   // absent: a config.h from before 1.3 never had them.
-  const imported = [...KEY_ORDER, "clock_format", "night"].filter((k) => k in config);
+  const imported = [...KEY_ORDER, "clock_format", "night", "reactive_face"].filter((k) => k in config);
   const defaulted = KEY_ORDER.filter((k) => !(k in config));
   return { config, imported, skipped, defaulted };
 }

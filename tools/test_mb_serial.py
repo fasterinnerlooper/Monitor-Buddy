@@ -28,9 +28,16 @@ class ParseSetArgs(unittest.TestCase):
         for key in ("clock_format", "night", "brightness"):
             self.assertNotIn(key, mb_serial.expected_keys(1))
             self.assertIn(key, mb_serial.expected_keys(2))
-        for key in ("github_token", "github_repos"):
+        for key in ("github_token", "github_repos", "reactive_face"):
             self.assertNotIn(key, mb_serial.expected_keys(3))
             self.assertIn(key, mb_serial.expected_keys(4))
+        self.assertLessEqual(mb_serial.expected_keys(3), mb_serial.expected_keys(4))
+
+    def test_set_reactive_face_is_a_bool(self):
+        self.assertEqual(mb_serial.parse_set_args(["reactive_face=false"]), {"config": {"reactive_face": False}})
+        self.assertEqual(mb_serial.parse_set_args(["reactive_face=TRUE"]), {"config": {"reactive_face": True}})
+        with self.assertRaisesRegex(ValueError, "reactive_face must be true or false"):
+            mb_serial.parse_set_args(["reactive_face=maybe"])
 
     def test_set_clock_format_and_night_fields(self):
         self.assertEqual(mb_serial.parse_set_args(["clock_format=12h"]), {"config": {"clock_format": "12h"}})

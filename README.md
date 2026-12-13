@@ -30,6 +30,7 @@ It is a small touchscreen that clips onto the edge of your screen and keeps you 
 It is also genuinely useful when you swipe past the face:
 
 - **Animated face** with several expressions, driven by the on-board QMI8658 motion sensor
+- **Reactive face**: the eyes brighten up in nice weather, droop in the rain, perk up when it snows, and look sideways at a thunderstorm. A tap keeps your chosen face for 10 minutes. Off by default; switch it on in the web flasher.
 - **Clock** and **weekday / date**, kept accurate over NTP, in 24-hour or 12-hour format
 - **Weather** for your location (temperature, conditions, humidity, wind)
 - **Moon phase** with illumination percentage
@@ -219,6 +220,7 @@ Open `config/config.h` and change these `#define` lines:
 | `SHOW_FACE`, `SHOW_CLOCK`, ... | `true` or `false` to enable or disable each page                                                                              |
 | `TZ_RULE`                      | optional, a POSIX time zone rule with daylight saving; `""` uses `TZ_OFFSET_HOURS`                                            |
 | `CLOCK_12H`                    | `true` for a 12-hour clock with AM/PM; `false` (the default) for 24 hours                                                     |
+| `REACTIVE_FACE`                | `true` lets the face react on its own to the weather, taps and the night; `false` (the default) keeps it plain |
 | `NIGHT_MODE`                   | `true` to dim the screen between `NIGHT_START_HOUR` and `NIGHT_END_HOUR` (whole hours 0-23, they must differ)                 |
 | `NIGHT_BRIGHTNESS`             | the night level, 8-255                                                                                                        |
 
@@ -285,6 +287,7 @@ To change the Wi-Fi later, **press and hold anywhere on the touchscreen for abou
 | Swipe left / right                              | Next / previous page                                                                             |
 | Swipe up / down                                 | Brighter / dimmer. Keep dragging for bigger steps. The level is remembered across restarts.      |
 | Tap the face                                    | Change the expression                                                                            |
+| Tap the face, with Reactive face on             | Holds the chosen mood for 10 minutes                                                             |
 | Tap the stock or coin page                      | Next stock or coin, when you have more than one. The dots on the right edge show which one.      |
 | Double-tap                                      | Stop or restart the automatic page scrolling                                                     |
 | Tilt or move the Buddy                          | The eyes follow the motion                                                                       |

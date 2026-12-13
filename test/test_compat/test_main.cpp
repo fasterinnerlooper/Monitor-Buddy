@@ -54,7 +54,8 @@ static void test_k1_k2_a_1_2_0_file_loads_and_gains_stocks() {
   AddedKeys added;
   JsonDocument inv;
   settingsLoad(defaults, doc.as<JsonVariantConst>(), out, added, inv.to<JsonObject>());
-  TEST_ASSERT_EQUAL(6, added.count);   // #24 adds brightness, clock_format and night; format 3 adds pages.xmas, on purpose
+  TEST_ASSERT_EQUAL(7, added.count);   // #24 adds brightness, clock_format and night; format 3 adds pages.xmas and format 4 reactive_face, on purpose
+  TEST_ASSERT_TRUE(added.has("reactive_face"));
   TEST_ASSERT_TRUE(added.has("brightness"));
   TEST_ASSERT_TRUE(added.has("clock_format"));
   TEST_ASSERT_TRUE(added.has("night"));
@@ -62,7 +63,16 @@ static void test_k1_k2_a_1_2_0_file_loads_and_gains_stocks() {
   TEST_ASSERT_TRUE(added.has("pages.coin"));
   TEST_ASSERT_TRUE(added.has("pages.xmas"));
   TEST_ASSERT_EQUAL(0, inv.size());
-  TEST_ASSERT_EQUAL_STRING(readFixture("config-1.3-from-1.2.json").c_str(), dumpNew(out).c_str());
+  // The file this build writes from 1.2's: 1.4.0's own fixture, plus the key and version format 4 adds.
+  JsonDocument actual;
+  TEST_ASSERT_FALSE(deserializeJson(actual, dumpNew(out)));
+  TEST_ASSERT_EQUAL(4, actual["v"].as<int>());
+  TEST_ASSERT_FALSE(actual["reactive_face"].isNull());
+  actual.remove("reactive_face");
+  actual["v"] = 3;   // the fixture is what 1.4.0 writes; format 4 only adds reactive_face
+  std::string legacy;
+  serializeJson(actual, legacy);
+  TEST_ASSERT_EQUAL_STRING(readFixture("config-1.3-from-1.2.json").c_str(), legacy.c_str());
 }
 
 // K3: 1.2 reads what 1.3 wrote back and gets its own settings.

@@ -56,6 +56,7 @@ export const SCHEMA = Object.freeze([
   ] },
   { name: "pages", kind: "group", children: ["face", "clock", "date", "weather", "moon", "stock", "github", "coin", "xmas"]
     .map((name) => ({ name, kind: "bool", error: MSG_PAGE })) },
+  { name: "reactive_face", kind: "bool", error: MSG_PAGE },
 ]);
 
 // Top-level keys in the firmware's order, and the page names.
@@ -281,16 +282,18 @@ export const BASELINE_PATHS = Object.freeze(["mount", "theme", "github_user", "t
   "pages.weather", "pages.moon", "pages.stock", "pages.github"]);
 
 // What each settings format (releases.json "cfg_v", CONFIG_VERSION) knows.
-// An entry is frozen once a final release with that cfg_v exists; entry 2 is
-// frozen (1.3.0); entry 3 may grow until 1.4.0 is released.
+// An entry is frozen once a final release with that cfg_v exists: entries 2
+// (1.3.0) and 3 (1.4.0) are; entry 4 may grow until its release.
 const PATHS_CFG_2 = Object.freeze([...BASELINE_PATHS, "stocks", "stocks.symbol", "stocks.on",
   "coins", "coins.pair", "coins.source", "coins.on", "pages.coin",
   "clock_format", "night.enabled", "night.start", "night.end", "night.brightness",
   "brightness"]);
+const PATHS_CFG_3 = Object.freeze([...PATHS_CFG_2, "pages.xmas"]);
 export const PATHS_BY_CFG = Object.freeze({
   1: BASELINE_PATHS,
   2: PATHS_CFG_2,
-  3: Object.freeze([...PATHS_CFG_2, "pages.xmas"]),
+  3: PATHS_CFG_3,
+  4: Object.freeze([...PATHS_CFG_3, "reactive_face"]),
 });
 const KNOWN_CFG = Object.keys(PATHS_BY_CFG).map(Number).sort((a, b) => a - b);
 
